@@ -21,18 +21,22 @@ mengubah business rules di sana tanpa alasan teknis yang disetujui Dariel.
   bertuliskan "Langsung", dan panggilan loket tampil di TV dalam waktu kurang dari 1 detik.
 - Preview Vercel dari `main`: TESTED. Demo, keempat peran, dan layar TV jalan, dan panggilan loket
   tampil di TV dalam waktu kurang dari 1 detik. Database-nya sama dengan yang dipakai laptop.
-- Production Vercel sengaja kosong. Production Branch-nya `production`, yang hanya berisi README.
-  Jangan push atau merge ke branch itu tanpa persetujuan Dariel.
-- CI GitHub: lulus untuk commit f44ea2b di `main`.
-- NOT TESTED: pekerjaan harian di Vercel, HP dan TV sungguhan, pemulihan cadangan dari Supabase.
+- Production Vercel: TESTED, tayang di https://queueup-delta.vercel.app dari commit 2c18da2. Demo,
+  keempat peran, dan layar TV jalan, dan panggilan loket biasanya tampil di TV dalam kurang dari
+  1 detik. Pekerjaan harian lulus saat dipanggil manual. Isinya hanya demo fiktif, tanpa klinik utama.
+- Push ke branch `production` langsung merilis. Jangan push atau merge ke sana tanpa persetujuan
+  Dariel. Database-nya project Supabase sendiri, dan rahasianya di `.env.produksi`.
+- CI GitHub: lulus untuk commit 2c18da2 di `main`.
+- Cadangan dari Supabase: TESTED dipulihkan ke PostgreSQL 17 lokal.
+- NOT TESTED: jadwal otomatis pekerjaan harian, HP dan TV sungguhan, pemulihan ke project Supabase baru.
 - `.env` di laptop Dariel sekarang mengarah ke Supabase. `TEST_DATABASE_URL` tetap lokal.
 
 ## Cara kerja yang diminta Dariel
 
 - Bertahap: uji tiap bagian sebelum lanjut. Jangan menyebut sesuatu selesai atau lulus bila
   belum benar-benar dijalankan. Pakai status IMPLEMENTED, TESTED, NOT TESTED, dan BLOCKED.
-- Hanya data fiktif. Jangan deployment production.
-- Rahasia hanya di `.env`. Jangan meminta atau menampilkannya di obrolan.
+- Hanya data fiktif, termasuk di production. Rilis production hanya dengan persetujuan Dariel.
+- Rahasia hanya di `.env` dan `.env.produksi`. Jangan meminta atau menampilkannya di obrolan.
 
 ## Keputusan yang tidak ada di dokumen
 
