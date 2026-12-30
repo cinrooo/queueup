@@ -1,6 +1,7 @@
 # Supabase dan Vercel
 
-Belum pernah dijalankan ke server mana pun. Semua langkah di bawah dikerjakan pemilik akun.
+Bagian 1 dan 2 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama. Vercel
+belum. Semua langkah di bawah dikerjakan pemilik akun.
 Rahasia hanya ditulis di `.env` dan di pengaturan Vercel, tidak pernah di Git atau obrolan.
 
 ## Hati-hati dengan deployment pertama
@@ -9,6 +10,17 @@ Vercel menjadikan deployment pertama sebuah project sebagai **production**, wala
 membuat preview. Baru setelah itu branch lain menjadi preview. Jadi sebelum menghubungkan
 repository, putuskan dulu apakah alamat production boleh berisi aplikasi ini. Bila belum, hubungkan
 branch utama yang masih kosong lebih dulu, lalu kirim aplikasinya lewat branch lain.
+
+## Cara singkat
+
+Setelah project Supabase ada, SSL enforcement menyala, dan sertifikatnya terunduh:
+
+1. `npm run supabase:setup -- <project-ref>` meminta password database tanpa menampilkannya, mengisi
+   `.env`, menjalankan migrasi, lalu memeriksa hasilnya. Isi `.env` lama disimpan di `.env.cadangan-...`.
+2. `npm run supabase:realtime` memandu penyalaan real-time. Kunci privatnya lewat clipboard, tidak tampil.
+3. `npm run db:create-clinic`
+
+Bagian 1 dan 2 di bawah menjelaskan langkah yang sama bila dikerjakan manual.
 
 ## 1. Database Supabase
 

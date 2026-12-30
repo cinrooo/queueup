@@ -56,7 +56,7 @@ async function main() {
     await attempt("Tabel tertutup dari API publik", async () => {
       const rows = await db.$queryRaw<{ name: string }[]>`
         SELECT c.relname AS name FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
-          AND NOT c.relrowsecurity AND c.relname <> '_prisma_migrations'`;
+          AND NOT c.relrowsecurity`;
       must(rows.length === 0, `RLS belum aktif di ${rows.map((row) => row.name).join(", ")}`);
     });
     const clinic = await db.clinic.findFirst({ where: { demoExpiresAt: null }, select: { id: true } });

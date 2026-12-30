@@ -25,6 +25,8 @@
     "db:seed": "tsx --conditions=react-server prisma/seed.ts",
     "db:create-clinic": "tsx --conditions=react-server scripts/buat-klinik.ts",
     "db:check": "tsx --conditions=react-server scripts/periksa.ts",
+    "supabase:setup": "node scripts/siapkan-supabase.mjs",
+    "supabase:realtime": "node scripts/siapkan-realtime.mjs",
     "realtime:key": "node scripts/buat-kunci-realtime.mjs"
   },
   "dependencies": {
