@@ -72,7 +72,8 @@ Langkah Supabase, Vercel, dan database baru ada di [docs/DEPLOYMENT.md](docs/DEP
 
 Ada dua foto di `public/foto`, dan daftarnya di `src/lib/photos.ts`. Untuk menambah foto, taruh
 berkas WebP persegi di sana, lalu tambahkan ke daftar itu. Alamat dari luar daftar ditolak server.
-Periksa lisensi kedua foto itu sebelum aplikasinya dibuka untuk umum.
+Keduanya ilustrasi yang dibuat khusus untuk project ini, bukan foto orang sungguhan. Periksa
+lisensi setiap foto baru sebelum dipakai.
 
 ## Aturan kode
 

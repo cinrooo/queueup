@@ -116,7 +116,7 @@ tidak membacanya. Di PowerShell, dalam satu jendela terminal:
 
 - Persetujuan pemilik, dan `BETTER_AUTH_URL` berisi alamat production.
 - Database terpisah dari preview, dengan cadangan yang pernah dicoba dipulihkan dari Supabase.
-- Lisensi foto dokter sudah diperiksa.
+- Foto dokter bawaan adalah ilustrasi buatan sendiri. Lisensi foto tambahan harus diperiksa.
 - Email belum diverifikasi dan belum ada "lupa kata sandi" lewat email. Admin mengganti kata
   sandi dari menu Kelola > Akun.
 - Pasien bisa membuat akun kedua untuk menghindari blokir. Mencegahnya butuh verifikasi nomor
