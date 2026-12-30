@@ -1,0 +1,21 @@
+# Database lokal untuk pengembangan dan pengujian.
+services:
+  db:
+    image: postgres:17-alpine
+    ports:
+      # Hanya bisa dibuka dari laptop ini, dan memakai 5433 agar tidak bentrok.
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: queueup
+      POSTGRES_PASSWORD: queueup_lokal
+      POSTGRES_DB: queueup_dev
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./docker/buat-database-test.sql:/docker-entrypoint-initdb.d/buat-database-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U queueup -d queueup_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  data:

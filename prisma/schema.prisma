@@ -1,0 +1,517 @@
+// Skema QueueUp, mengikuti bagian 4 dokumen "Rancangan QueueUp".
+//
+// Yang tidak bisa ditulis di sini (check, exclusion constraint, index parsial,
+// trigger, dan RLS) ada di prisma/migrations/*_jaminan_database/migration.sql.
+//
+// - Setiap relasi menyertakan clinic_id, jadi data satu demo tidak bisa
+//   menunjuk ke data demo lain.
+// - id, created_at, dan updated_at diisi jam database, bukan jam server aplikasi.
+// - Kolom *_minute adalah menit sejak pukul 00.00 WIB, misalnya 480 = 08.00.
+// - day_of_week memakai 1 = Senin sampai 7 = Minggu.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  RECEPTIONIST
+  ADMIN
+
+  @@map("user_role")
+}
+
+/// Pagi, siang, sore.
+enum SessionSlot {
+  MORNING
+  AFTERNOON
+  EVENING
+
+  @@map("session_slot")
+}
+
+/// Buka, pendaftaran ditutup, selesai, dibatalkan.
+enum SessionStatus {
+  OPEN
+  REGISTRATION_CLOSED
+  COMPLETED
+  CANCELLED
+
+  @@map("session_status")
+}
+
+enum AppointmentSource {
+  ONLINE
+  WALK_IN
+
+  @@map("appointment_source")
+}
+
+enum CancelledBy {
+  PATIENT
+  RECEPTIONIST
+  CLINIC
+
+  @@map("cancelled_by")
+}
+
+/// Menunggu, dipanggil, sedang konsultasi, selesai, dibatalkan, tidak hadir.
+enum QueueStatus {
+  WAITING
+  CALLED
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+
+  @@map("queue_status")
+}
+
+/// Reservasi berhasil, giliran mendekat, dipanggil, dilewati, dibatalkan, tidak hadir.
+enum NotificationKind {
+  RESERVED
+  NEAR_TURN
+  CALLED
+  SKIPPED
+  CANCELLED
+  NO_SHOW
+
+  @@map("notification_kind")
+}
+
+model Clinic {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String
+  timezone         String    @default("Asia/Jakarta")
+  /// Kode alamat layar TV: dua UUID acak, 244 bit.
+  tvCode           String    @unique @default(dbgenerated("replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)")) @map("tv_code")
+  /// Kosong untuk klinik utama.
+  demoExpiresAt    DateTime? @map("demo_expires_at") @db.Timestamptz(3)
+  demoLastActiveAt DateTime? @map("demo_last_active_at") @db.Timestamptz(3)
+  demoLeaseHolder  String?   @map("demo_lease_holder") @db.Uuid
+  demoLeaseUntil   DateTime? @map("demo_lease_until") @db.Timestamptz(3)
+  demoLastTickAt   DateTime? @map("demo_last_tick_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  users            User[]
+  patientProfiles  PatientProfile[]
+  staff            ClinicStaff[]
+  specializations  Specialization[]
+  doctors          Doctor[]
+  rooms            Room[]
+  services         ClinicService[]
+  hours            ClinicHour[]
+  doctorSchedules  DoctorSchedule[]
+  practiceSessions PracticeSession[]
+  appointments     Appointment[]
+  queueRecords     QueueRecord[]
+  notifications    Notification[]
+  activityLogs     ActivityLog[]
+
+  @@index([demoExpiresAt])
+  @@map("clinics")
+}
+
+/// Dipakai juga oleh Better Auth, yang mewajibkan email_verified dan image.
+model User {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId      String   @map("clinic_id") @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  role          UserRole @default(PATIENT)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic              Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  patientProfile      PatientProfile?
+  staff               ClinicStaff?
+  doctor              Doctor?
+  closedSessions      PracticeSession[]
+  createdAppointments Appointment[]
+  notifications       Notification[]
+  activityLogs        ActivityLog[]
+  authSessions        AuthSession[]
+  authAccounts        AuthAccount[]
+
+  @@unique([id, clinicId])
+  @@index([clinicId, role])
+  @@map("users")
+}
+
+model PatientProfile {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId           String    @map("clinic_id") @db.Uuid
+  /// Kosong untuk pasien walk-in yang tidak punya akun.
+  userId             String?   @unique @map("user_id") @db.Uuid
+  name               String
+  phone              String
+  onlineBlockedUntil DateTime? @map("online_blocked_until") @db.Timestamptz(3)
+  strikesCountedFrom DateTime? @map("strikes_counted_from") @db.Timestamptz(3)
+  createdAt          DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user         User?         @relation(fields: [userId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  appointments Appointment[]
+  queueRecords QueueRecord[]
+
+  @@unique([id, clinicId])
+  @@unique([userId, clinicId])
+  @@index([clinicId, phone])
+  @@map("patient_profiles")
+}
+
+model ClinicStaff {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId  String   @map("clinic_id") @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  position  String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user   User   @relation(fields: [userId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([userId, clinicId])
+  @@index([clinicId])
+  @@map("clinic_staff")
+}
+
+model Specialization {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId  String   @map("clinic_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  doctors Doctor[]
+
+  @@unique([id, clinicId])
+  @@unique([clinicId, name])
+  @@map("specializations")
+}
+
+model Doctor {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId         String   @map("clinic_id") @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  specializationId String   @map("specialization_id") @db.Uuid
+  queueLetter      String   @map("queue_letter") @db.Char(1)
+  consultMinutes   Int      @default(15) @map("consult_minutes")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user           User              @relation(fields: [userId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  specialization Specialization    @relation(fields: [specializationId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  schedules      DoctorSchedule[]
+  sessions       PracticeSession[]
+
+  @@unique([id, clinicId])
+  @@unique([userId, clinicId])
+  @@unique([clinicId, queueLetter])
+  @@index([specializationId])
+  @@map("doctors")
+}
+
+model Room {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId  String   @map("clinic_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  schedules DoctorSchedule[]
+  sessions  PracticeSession[]
+
+  @@unique([id, clinicId])
+  @@unique([clinicId, name])
+  @@map("rooms")
+}
+
+model ClinicService {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId    String   @map("clinic_id") @db.Uuid
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  appointments Appointment[]
+
+  @@unique([id, clinicId])
+  @@unique([clinicId, name])
+  @@map("clinic_services")
+}
+
+/// Hari tanpa baris berarti klinik tutup.
+model ClinicHour {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId    String   @map("clinic_id") @db.Uuid
+  dayOfWeek   Int      @map("day_of_week") @db.SmallInt
+  openMinute  Int      @map("open_minute")
+  closeMinute Int      @map("close_minute")
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([clinicId, dayOfWeek])
+  @@map("clinic_hours")
+}
+
+/// Pola mingguan dokter.
+model DoctorSchedule {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId    String      @map("clinic_id") @db.Uuid
+  doctorId    String      @map("doctor_id") @db.Uuid
+  roomId      String      @map("room_id") @db.Uuid
+  dayOfWeek   Int         @map("day_of_week") @db.SmallInt
+  slot        SessionSlot
+  startMinute Int         @map("start_minute")
+  endMinute   Int         @map("end_minute")
+  quota       Int
+  createdAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  doctor Doctor @relation(fields: [doctorId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  room   Room   @relation(fields: [roomId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([doctorId, dayOfWeek, slot])
+  @@index([clinicId])
+  @@index([roomId])
+  @@map("doctor_schedules")
+}
+
+/// Jadwal pada tanggal tertentu, sekaligus titik kunci seluruh perubahan antrean.
+model PracticeSession {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId    String        @map("clinic_id") @db.Uuid
+  doctorId    String        @map("doctor_id") @db.Uuid
+  roomId      String        @map("room_id") @db.Uuid
+  /// Tanggal mulai dalam WIB.
+  sessionDate DateTime      @map("session_date") @db.Date
+  slot        SessionSlot
+  startsAt    DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime      @map("ends_at") @db.Timestamptz(3)
+  quota       Int
+  extraQuota  Int           @default(0) @map("extra_quota")
+  /// Hanya diubah oleh trigger pada queue_records.
+  bookedCount Int           @default(0) @map("booked_count")
+  lastNumber  Int           @default(0) @map("last_number")
+  /// Naik satu setiap transaksi yang mengubah antrean. Ikut dikirim di sinyal real-time.
+  version     Int           @default(0)
+  status      SessionStatus @default(OPEN)
+  closedById  String?       @map("closed_by_id") @db.Uuid
+  closedAt    DateTime?     @map("closed_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  doctor       Doctor        @relation(fields: [doctorId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  room         Room          @relation(fields: [roomId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  closedBy     User?         @relation(fields: [closedById, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  appointments Appointment[]
+  queueRecords QueueRecord[]
+
+  @@unique([id, clinicId])
+  @@unique([doctorId, sessionDate, slot])
+  @@index([clinicId, sessionDate])
+  @@map("practice_sessions")
+}
+
+/// Statusnya tidak disimpan di sini, hanya di queue_records.
+model Appointment {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId          String            @map("clinic_id") @db.Uuid
+  patientId         String            @map("patient_id") @db.Uuid
+  practiceSessionId String            @map("practice_session_id") @db.Uuid
+  serviceId         String?           @map("service_id") @db.Uuid
+  source            AppointmentSource
+  createdById       String            @map("created_by_id") @db.Uuid
+  cancelledBy       CancelledBy?      @map("cancelled_by")
+  cancelReason      String?           @map("cancel_reason")
+  createdAt         DateTime          @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic          Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  patient         PatientProfile  @relation(fields: [patientId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  practiceSession PracticeSession @relation(fields: [practiceSessionId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  service         ClinicService?  @relation(fields: [serviceId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  createdBy       User            @relation(fields: [createdById, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  queueRecord     QueueRecord?
+
+  @@unique([id, practiceSessionId, patientId, clinicId], map: "appointments_identity_key")
+  @@index([patientId, createdAt])
+  @@index([practiceSessionId])
+  @@index([clinicId])
+  @@map("appointments")
+}
+
+model QueueRecord {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId          String      @map("clinic_id") @db.Uuid
+  appointmentId     String      @unique @map("appointment_id") @db.Uuid
+  practiceSessionId String      @map("practice_session_id") @db.Uuid
+  patientId         String      @map("patient_id") @db.Uuid
+  number            Int
+  status            QueueStatus @default(WAITING)
+  isPresent         Boolean     @default(false) @map("is_present")
+  checkedInAt       DateTime?   @map("checked_in_at") @db.Timestamptz(3)
+  callCount         Int         @default(0) @map("call_count")
+  skipCount         Int         @default(0) @map("skip_count")
+  /// Panggilan pertama pada giliran ini, dasar batas dua menit.
+  calledAt          DateTime?   @map("called_at") @db.Timestamptz(3)
+  startedAt         DateTime?   @map("started_at") @db.Timestamptz(3)
+  finishedAt        DateTime?   @map("finished_at") @db.Timestamptz(3)
+  strikeVoidedAt    DateTime?   @map("strike_voided_at") @db.Timestamptz(3)
+  createdAt         DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic          Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  /// Menjamin sesi dan pasien di sini sama dengan yang ada di reservasinya.
+  appointment     Appointment     @relation(fields: [appointmentId, practiceSessionId, patientId, clinicId], references: [id, practiceSessionId, patientId, clinicId], onDelete: NoAction, onUpdate: NoAction, map: "queue_records_appointment_identity_fkey")
+  practiceSession PracticeSession @relation(fields: [practiceSessionId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  patient         PatientProfile  @relation(fields: [patientId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  notifications   Notification[]
+
+  @@unique([id, clinicId])
+  @@unique([appointmentId, practiceSessionId, patientId, clinicId], map: "queue_records_identity_key")
+  @@unique([practiceSessionId, number])
+  @@index([patientId, status])
+  @@index([clinicId])
+  @@map("queue_records")
+}
+
+model Notification {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId      String           @map("clinic_id") @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  queueRecordId String           @map("queue_record_id") @db.Uuid
+  kind          NotificationKind
+  /// Urutan kejadian sejenis, supaya panggilan ulang tetap terkirim tanpa dobel.
+  sequence      Int              @default(1)
+  readAt        DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user        User        @relation(fields: [userId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+  queueRecord QueueRecord @relation(fields: [queueRecordId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([userId, queueRecordId, kind, sequence])
+  @@index([userId, createdAt])
+  @@index([queueRecordId])
+  @@index([clinicId])
+  @@map("notifications")
+}
+
+/// Hanya bisa ditambah. Tidak bisa diubah, dan hanya terhapus bersama demo kedaluwarsa.
+model ActivityLog {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId    String    @map("clinic_id") @db.Uuid
+  /// Kosong bila pelakunya sistem, misalnya cron.
+  actorUserId String?   @map("actor_user_id") @db.Uuid
+  actorRole   UserRole? @map("actor_role")
+  action      String
+  objectType  String    @map("object_type")
+  objectId    String    @map("object_id") @db.Uuid
+  fromStatus  String?   @map("from_status")
+  toStatus    String?   @map("to_status")
+  reason      String?
+  /// Nilai lama yang perlu dikembalikan, misalnya titik awal hitungan ketidakhadiran.
+  details     Json?
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  actor  User?  @relation(fields: [actorUserId, clinicId], references: [id, clinicId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([clinicId, createdAt])
+  @@index([objectType, objectId])
+  @@index([actorUserId])
+  @@map("activity_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Tabel milik Better Auth. Tidak termasuk 15 tabel di dokumen rancangan.
+// Hanya menunjuk ke users, jadi kliniknya selalu mengikuti pemilik akun.
+// ---------------------------------------------------------------------------
+
+model AuthSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+/// Kata sandi disimpan sebagai hash scrypt.
+model AuthAccount {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String    @map("user_id") @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  password              String?
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  createdAt             DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+model AuthVerification {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+/// Hitungan percobaan login. Di database karena memori tidak dibagi antar instance Vercel.
+model AuthRateLimit {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("auth_rate_limits")
+}

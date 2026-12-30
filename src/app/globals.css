@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+  --color-ink: #16243b;
+  --color-soft: #53617a;
+  --color-line: #cfd7e1;
+  --color-ground: #e9edf2;
+  --color-danger: #a01f2d;
+  --color-good: #1f6b43;
+
+  /* Kertas karcis. Satu warna untuk satu huruf dokter, sama di semua layar. */
+  --color-paper-pink: #f8c9d1;
+  --color-paper-yellow: #f8df8c;
+  --color-paper-green: #bfe2c2;
+  --color-paper-blue: #bddaf3;
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Tepi sobekan karcis. */
+@utility torn {
+  --r: 7px;
+  mask:
+    radial-gradient(circle at 50% 0, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 0 / 22px 51% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent var(--r), #000 calc(var(--r) + 0.5px)) 0 100% / 22px 51% repeat-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
