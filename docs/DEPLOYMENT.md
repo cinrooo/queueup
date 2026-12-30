@@ -1,7 +1,7 @@
 # Supabase dan Vercel
 
-Bagian 1 dan 2 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama. Vercel
-belum. Semua langkah di bawah dikerjakan pemilik akun.
+Bagian 1 sampai 3 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama.
+Production belum dibuat. Semua langkah di bawah dikerjakan pemilik akun.
 Rahasia hanya ditulis di `.env` dan di pengaturan Vercel, tidak pernah di Git atau obrolan.
 
 ## Hati-hati dengan deployment pertama
@@ -10,6 +10,11 @@ Vercel menjadikan deployment pertama sebuah project sebagai **production**, wala
 membuat preview. Baru setelah itu branch lain menjadi preview. Jadi sebelum menghubungkan
 repository, putuskan dulu apakah alamat production boleh berisi aplikasi ini. Bila belum, hubungkan
 branch utama yang masih kosong lebih dulu, lalu kirim aplikasinya lewat branch lain.
+
+Di project ini jalannya begini: deployment pertama sengaja digagalkan dengan build command `exit 1`,
+karena yang gagal pun dihitung sebagai yang pertama. Setelah itu build command dikembalikan ke
+bawaan, dan Production Branch diganti ke `production`, yang hanya berisi README. Akibatnya push ke
+`main` hanya memperbarui preview, dan push ke `production` membuat aplikasi tayang di production.
 
 ## Cara singkat
 
@@ -55,7 +60,8 @@ Tanpa langkah ini aplikasi tetap jalan dengan pengecekan tiap 15 detik. Itu buka
 ## 3. Preview Vercel
 
 1. Hubungkan repository. Framework Next.js dan perintah build bawaan sudah cocok.
-2. Nyalakan "System Environment Variables", lalu isi untuk lingkungan Preview:
+2. Nyalakan "System Environment Variables", lalu isi untuk lingkungan Preview. Vercel bisa memilih
+   Production juga, jadi periksa lingkungannya sebelum dan sesudah menekan Save:
 
 | Variabel | Isi |
 | --- | --- |
