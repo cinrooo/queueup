@@ -5,7 +5,8 @@ menampilkannya. Dibuat dengan Next.js, Prisma, PostgreSQL, dan Better Auth.
 Seluruh data di dalamnya fiktif.
 
 Milestone 1 sampai 5 sudah dibuat dan diuji. Database dan real-time Supabase
-juga sudah diuji, dari laptop dan dari preview Vercel. Deployment production belum dibuat.
+juga sudah diuji, dari laptop dan dari preview Vercel. Production tayang di
+https://queueup-delta.vercel.app, hanya dengan data demo fiktif.
 
 ## Isi aplikasi
 

@@ -1,8 +1,7 @@
 # Supabase dan Vercel
 
-Bagian 1 sampai 3 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama.
-Production belum dibuat. Semua langkah di bawah dikerjakan pemilik akun.
-Rahasia hanya ditulis di `.env` dan di pengaturan Vercel, tidak pernah di Git atau obrolan.
+Preview dan production sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama. Semua langkah di bawah dikerjakan pemilik akun.
+Rahasia hanya ditulis di `.env`, `.env.produksi`, dan di pengaturan Vercel, tidak pernah di Git atau obrolan.
 
 ## Hati-hati dengan deployment pertama
 
@@ -13,7 +12,7 @@ branch utama yang masih kosong lebih dulu, lalu kirim aplikasinya lewat branch l
 
 Di project ini jalannya begini: deployment pertama sengaja digagalkan dengan build command `exit 1`,
 karena yang gagal pun dihitung sebagai yang pertama. Setelah itu build command dikembalikan ke
-bawaan, dan Production Branch diganti ke `production`, yang hanya berisi README. Akibatnya push ke
+bawaan, dan Production Branch diganti ke `production`, yang waktu itu hanya berisi README. Akibatnya push ke
 `main` hanya memperbarui preview, dan push ke `production` membuat aplikasi tayang di production.
 
 ## Cara singkat
@@ -111,6 +110,10 @@ tidak membacanya. Di PowerShell, dalam satu jendela terminal:
 2. `npm run supabase:setup -- <project-ref production>`
 3. `npm run supabase:realtime`
 4. Tutup jendela itu, supaya perintah berikutnya kembali memakai `.env`.
+5. Isi variabel di Vercel seperti bagian 3, tetapi untuk lingkungan Production saja, ditambah
+   `BETTER_AUTH_URL` berisi alamat production.
+
+Untuk merilis, pastikan CI `main` lulus, lalu `git push origin main:production`.
 
 ## Sebelum production
 
