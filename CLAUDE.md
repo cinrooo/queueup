@@ -19,8 +19,12 @@ mengubah business rules di sana tanpa alasan teknis yang disetujui Dariel.
   lulus, channel publik ditolak. Klinik utama belum dibuat, baru demo.
 - Supabase Realtime sungguhan: TESTED di browser laptop. Halaman pasien, loket, dan layar TV
   bertuliskan "Langsung", dan panggilan loket tampil di TV dalam waktu kurang dari 1 detik.
-- CI GitHub: lulus untuk commit 11642a1 di `main`.
-- NOT TESTED: Vercel, HP dan TV sungguhan, pemulihan cadangan dari Supabase.
+- Preview Vercel dari `main`: TESTED. Demo, keempat peran, dan layar TV jalan, dan panggilan loket
+  tampil di TV dalam waktu kurang dari 1 detik. Database-nya sama dengan yang dipakai laptop.
+- Production Vercel sengaja kosong. Production Branch-nya `production`, yang hanya berisi README.
+  Jangan push atau merge ke branch itu tanpa persetujuan Dariel.
+- CI GitHub: lulus untuk commit f44ea2b di `main`.
+- NOT TESTED: pekerjaan harian di Vercel, HP dan TV sungguhan, pemulihan cadangan dari Supabase.
 - `.env` di laptop Dariel sekarang mengarah ke Supabase. `TEST_DATABASE_URL` tetap lokal.
 
 ## Cara kerja yang diminta Dariel

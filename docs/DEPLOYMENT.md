@@ -1,7 +1,7 @@
 # Supabase dan Vercel
 
-Bagian 1 dan 2 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama. Vercel
-belum. Semua langkah di bawah dikerjakan pemilik akun.
+Bagian 1 sampai 3 sudah dijalankan pada 30 Desember 2026, kecuali pembuatan klinik utama.
+Production belum dibuat. Semua langkah di bawah dikerjakan pemilik akun.
 Rahasia hanya ditulis di `.env` dan di pengaturan Vercel, tidak pernah di Git atau obrolan.
 
 ## Hati-hati dengan deployment pertama
@@ -10,6 +10,11 @@ Vercel menjadikan deployment pertama sebuah project sebagai **production**, wala
 membuat preview. Baru setelah itu branch lain menjadi preview. Jadi sebelum menghubungkan
 repository, putuskan dulu apakah alamat production boleh berisi aplikasi ini. Bila belum, hubungkan
 branch utama yang masih kosong lebih dulu, lalu kirim aplikasinya lewat branch lain.
+
+Di project ini jalannya begini: deployment pertama sengaja digagalkan dengan build command `exit 1`,
+karena yang gagal pun dihitung sebagai yang pertama. Setelah itu build command dikembalikan ke
+bawaan, dan Production Branch diganti ke `production`, yang hanya berisi README. Akibatnya push ke
+`main` hanya memperbarui preview, dan push ke `production` membuat aplikasi tayang di production.
 
 ## Cara singkat
 
@@ -55,7 +60,8 @@ Tanpa langkah ini aplikasi tetap jalan dengan pengecekan tiap 15 detik. Itu buka
 ## 3. Preview Vercel
 
 1. Hubungkan repository. Framework Next.js dan perintah build bawaan sudah cocok.
-2. Nyalakan "System Environment Variables", lalu isi untuk lingkungan Preview:
+2. Nyalakan "System Environment Variables", lalu isi untuk lingkungan Preview. Vercel bisa memilih
+   Production juga, jadi periksa lingkungannya sebelum dan sesudah menekan Save:
 
 | Variabel | Isi |
 | --- | --- |
@@ -76,24 +82,41 @@ dibuat saat halamannya dibuka, tetapi sesi yang terlupakan tidak ditutup otomati
 
 ## Cadangan dan pemulihan
 
-Sudah dicoba di PostgreSQL 16 dan 17 lokal, belum di Supabase. Versi `pg_dump` tidak boleh lebih
+Sudah dicoba di PostgreSQL 16 dan 17 lokal, dan dari Supabase ke PostgreSQL 17 lokal. Memulihkan ke
+project Supabase baru belum dicoba. Versi `pg_dump` tidak boleh lebih
 lama dari versi servernya. Simpan berkasnya di tempat aman, karena isinya data pasien dan sidik
 kata sandi.
 
-1. `pg_dump -Fc --no-owner --no-acl -f cadangan.dump "ALAMAT_ASAL"`
-2. Buat database baru yang kosong, lalu
-   `pg_restore --no-owner --exit-on-error -d "ALAMAT_BARU" cadangan.dump`
+1. `pg_dump -Fc --no-owner --no-acl -n public -f cadangan.dump "ALAMAT_ASAL"`
+   Tanpa `-n public`, cadangan Supabase memuat ekstensi khusus Supabase dan gagal dipulihkan di
+   tempat lain. Pakai alamat Session pooler (port 5432).
+2. Buat database baru yang kosong, lalu jalankan di dalamnya `CREATE EXTENSION btree_gist;`
+   Setelah itu `pg_restore --no-owner --exit-on-error -n public -d "ALAMAT_BARU" cadangan.dump`
 3. `ALTER DATABASE nama_database SET timezone = 'UTC';` Pengaturan ini tidak ikut di cadangan, dan
    tanpa itu semua jam bergeser.
 4. Arahkan `DATABASE_URL` ke database baru, lalu `npm run db:check`.
 
 Jangan menguji pemulihan di atas database yang sedang dipakai.
 
+Izin real-time (`queueup_dengar_klinik_sendiri`) berada di luar schema public, jadi tidak ikut di
+cadangan. Di project Supabase baru, buat ulang dari migrasi `sinyal_realtime`.
+
+## Database production
+
+Production memakai project Supabase sendiri. Rahasianya disimpan di `.env.produksi`, bukan `.env`,
+supaya laptop dan preview tidak ikut mengarah ke production. Git mengabaikan berkas itu, dan Next.js
+tidak membacanya. Di PowerShell, dalam satu jendela terminal:
+
+1. `$env:DOTENV_CONFIG_PATH = '.env.produksi'`
+2. `npm run supabase:setup -- <project-ref production>`
+3. `npm run supabase:realtime`
+4. Tutup jendela itu, supaya perintah berikutnya kembali memakai `.env`.
+
 ## Sebelum production
 
 - Persetujuan pemilik, dan `BETTER_AUTH_URL` berisi alamat production.
 - Database terpisah dari preview, dengan cadangan yang pernah dicoba dipulihkan dari Supabase.
-- Lisensi foto dokter sudah diperiksa.
+- Foto dokter bawaan adalah ilustrasi buatan sendiri. Lisensi foto tambahan harus diperiksa.
 - Email belum diverifikasi dan belum ada "lupa kata sandi" lewat email. Admin mengganti kata
   sandi dari menu Kelola > Akun.
 - Pasien bisa membuat akun kedua untuk menghindari blokir. Mencegahnya butuh verifikasi nomor

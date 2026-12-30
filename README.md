@@ -5,7 +5,7 @@ menampilkannya. Dibuat dengan Next.js, Prisma, PostgreSQL, dan Better Auth.
 Seluruh data di dalamnya fiktif.
 
 Milestone 1 sampai 5 sudah dibuat dan diuji. Database dan real-time Supabase
-juga sudah diuji dari laptop. Yang belum pernah dijalankan adalah deployment ke Vercel.
+juga sudah diuji, dari laptop dan dari preview Vercel. Deployment production belum dibuat.
 
 ## Isi aplikasi
 
@@ -72,7 +72,8 @@ Langkah Supabase, Vercel, dan database baru ada di [docs/DEPLOYMENT.md](docs/DEP
 
 Ada dua foto di `public/foto`, dan daftarnya di `src/lib/photos.ts`. Untuk menambah foto, taruh
 berkas WebP persegi di sana, lalu tambahkan ke daftar itu. Alamat dari luar daftar ditolak server.
-Periksa lisensi kedua foto itu sebelum aplikasinya dibuka untuk umum.
+Keduanya ilustrasi yang dibuat khusus untuk project ini, bukan foto orang sungguhan. Periksa
+lisensi setiap foto baru sebelum dipakai.
 
 ## Aturan kode
 

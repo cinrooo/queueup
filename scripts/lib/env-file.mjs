@@ -11,7 +11,11 @@ export function createSigningKey() {
   return { ...privateKey.export({ format: "jwk" }), kid: randomUUID(), alg: "ES256", use: "sig", key_ops: ["sign", "verify"] };
 }
 
-export const readEnv = () => (existsSync(".env") ? parse(readFileSync(".env")) : {});
+/** Berkas tujuan. dotenv di db:deploy dan db:check membaca variabel yang sama, jadi selalu sejalan. */
+export const ENV_FILE = process.env.DOTENV_CONFIG_PATH || ".env";
+if (!/^\.env(\.[\w-]+)?$/.test(ENV_FILE) || ENV_FILE === ".env.example") throw new Error("DOTENV_CONFIG_PATH harus berupa .env atau .env.<nama>, di folder project.");
+
+export const readEnv = () => (existsSync(ENV_FILE) ? parse(readFileSync(ENV_FILE)) : {});
 
 /** Berhenti bila .env bisa ikut masuk Git. */
 export function requireIgnored() {
@@ -26,7 +30,7 @@ function quote(name, value) {
   const line = value.replaceAll("\r", "").replaceAll("\n", "\\n");
   if (!line.includes('"')) return `"${line}"`;
   if (!line.includes("'")) return `'${line}'`;
-  throw new Error(`${name} memuat dua jenis tanda kutip, jadi tidak bisa ditulis ke .env.`);
+  throw new Error(`${name} memuat dua jenis tanda kutip, jadi tidak bisa ditulis ke ${ENV_FILE}.`);
 }
 
 /** Menyimpan salinan isi lama, lalu mengganti hanya nilai yang disebut. */
@@ -34,11 +38,11 @@ export function updateEnv(changes) {
   const next = { ...readEnv(), ...changes };
   const text = Object.entries(next).map(([name, value]) => `${name}=${quote(name, value)}`).join("\n");
   let backup = null;
-  if (existsSync(".env")) {
-    backup = `.env.cadangan-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`;
-    copyFileSync(".env", backup);
+  if (existsSync(ENV_FILE)) {
+    backup = `${ENV_FILE}.cadangan-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`;
+    copyFileSync(ENV_FILE, backup);
   }
-  writeFileSync(".env", `${text}\n`, { mode: 0o600 });
+  writeFileSync(ENV_FILE, `${text}\n`, { mode: 0o600 });
   return backup;
 }
 

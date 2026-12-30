@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { createPrompt, npmRun, readEnv, requireIgnored, updateEnv } from "./lib/env-file.mjs";
+import { createPrompt, ENV_FILE, npmRun, readEnv, requireIgnored, updateEnv } from "./lib/env-file.mjs";
 
 const REGION = "ap-southeast-1";
 // Supabase membagi project ke beberapa pooler, dan nomornya hanya terlihat di dashboard.
@@ -34,6 +34,7 @@ async function main() {
   if (!/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----$/.test(ca)) throw new Error("Isi berkas sertifikatnya tidak lengkap.");
 
   const user = `postgres.${ref}`;
+  console.log(`Project ${ref}, disimpan ke ${ENV_FILE}`);
   const prompt = createPrompt();
   let password;
   let host;
@@ -60,7 +61,7 @@ async function main() {
       if (!wrongPassword) throw new Error(`Belum bisa tersambung.\n${reasons.join("\n")}`);
       console.log("Password salah. Coba lagi, atau reset di Database Settings.");
     }
-    if (!host) throw new Error("Tidak tersambung. Isi .env belum diubah.");
+    if (!host) throw new Error(`Tidak tersambung. Isi ${ENV_FILE} belum diubah.`);
   } finally {
     prompt.close();
   }
@@ -76,13 +77,13 @@ async function main() {
     DIRECT_URL: address(5432, "?sslmode=require"),
     DATABASE_CA_CERT: ca,
     BETTER_AUTH_SECRET: alreadyRemote && old.BETTER_AUTH_SECRET ? old.BETTER_AUTH_SECRET : randomBytes(32).toString("base64"),
-    BETTER_AUTH_URL: "http://localhost:3000",
+    BETTER_AUTH_URL: alreadyRemote && old.BETTER_AUTH_URL ? old.BETTER_AUTH_URL : "http://localhost:3000",
     CRON_SECRET: old.CRON_SECRET || randomBytes(32).toString("base64"),
   };
   // Pengujian menghapus seluruh isi databasenya, jadi alamat ini hanya boleh lokal.
   if (old.TEST_DATABASE_URL && !LOCAL.test(old.TEST_DATABASE_URL)) changes.TEST_DATABASE_URL = "";
   const backup = updateEnv(changes);
-  console.log(`.env terisi.${backup ? ` Isi lamanya tersimpan di ${backup}.` : ""}`);
+  console.log(`${ENV_FILE} terisi.${backup ? ` Isi lamanya tersimpan di ${backup}.` : ""}`);
 
   if (!npmRun("db:generate") || !npmRun("db:deploy")) throw new Error("Migrasi berhenti. Kirim pesan di atas, tanpa isi .env.");
   if (!npmRun("db:check")) throw new Error("Ada pemeriksaan yang GAGAL. Kirim hasil di atas, tanpa isi .env.");
