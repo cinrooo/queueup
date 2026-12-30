@@ -15,11 +15,13 @@ mengubah business rules di sana tanpa alasan teknis yang disetujui Dariel.
 
 - Milestone 1 sampai 5: IMPLEMENTED dan TESTED di cloud dengan PostgreSQL 17 dan 16.
 - Terakhir lulus dari paket bersih: 193 unit, 268 integrasi, 32 browser.
-- BLOCKED: Supabase Realtime sungguhan dan Vercel. Butuh akun Dariel, lihat docs/DEPLOYMENT.md.
-  Server tiruan (`tests/helpers/fake-realtime.ts`) tidak membuktikan Supabase bekerja.
-- Menurut Dariel, versi Milestone 3 sudah berjalan di laptopnya. Belum pernah dijalankan: CI
-  GitHub, HP dan TV sungguhan.
-- Belum ada commit Git.
+- Supabase (Singapura, PostgreSQL 17.12): TESTED dari laptop Dariel. 6 migrasi masuk, `db:check`
+  lulus, channel publik ditolak. Klinik utama belum dibuat, baru demo.
+- Supabase Realtime sungguhan: TESTED di browser laptop. Halaman pasien, loket, dan layar TV
+  bertuliskan "Langsung", dan panggilan loket tampil di TV dalam waktu kurang dari 1 detik.
+- CI GitHub: lulus untuk commit 11642a1 di `main`.
+- NOT TESTED: Vercel, HP dan TV sungguhan, pemulihan cadangan dari Supabase.
+- `.env` di laptop Dariel sekarang mengarah ke Supabase. `TEST_DATABASE_URL` tetap lokal.
 
 ## Cara kerja yang diminta Dariel
 
@@ -47,6 +49,7 @@ mengubah business rules di sana tanpa alasan teknis yang disetujui Dariel.
 - Adapter Prisma menganggap koneksi selalu UTC. Migrasi `zona_waktu_database` menguncinya.
 - Better Auth mematikan pemeriksaan situs asal saat NODE_ENV=test, jadi dinyalakan eksplisit
   di `src/server/auth/auth.ts`.
+- Tabel `_prisma_migrations` dibuat Prisma tanpa RLS; migrasi `tutup_riwayat_migrasi` menutupnya.
 - pg tidak mengenkripsi sambungan bila tidak diminta. `databaseConnection` di `src/lib/env.ts` mewajibkannya.
 - Zona waktu database tidak ikut tersalin saat dipulihkan dari cadangan. `npm run db:check` memeriksanya.
 - `headers()` harus dibaca sebelum rahasia di `page-guard.ts`, supaya halaman terlindungi tidak

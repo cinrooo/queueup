@@ -1,8 +1,7 @@
 // Membuat kunci tanda tangan token real-time (ES256). Jalankan: npm run realtime:key
-import { generateKeyPairSync, randomUUID } from "node:crypto";
+import { createSigningKey } from "./lib/env-file.mjs";
 
-const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-const jwk = { ...privateKey.export({ format: "jwk" }), kid: randomUUID(), alg: "ES256", use: "sig", key_ops: ["sign"] };
+const jwk = createSigningKey();
 
 console.log(`Kunci ini rahasia. Tempel ke dua tempat, dan jangan masukkan ke Git atau chat:
 

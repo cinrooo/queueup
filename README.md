@@ -4,8 +4,8 @@ Aplikasi antrean klinik: pasien mengambil nomor dari rumah, loket memanggil, dan
 menampilkannya. Dibuat dengan Next.js, Prisma, PostgreSQL, dan Better Auth.
 Seluruh data di dalamnya fiktif.
 
-Milestone 1 sampai 5 sudah dibuat dan diuji. Yang belum pernah dijalankan adalah Supabase Realtime
-sungguhan dan deployment ke Vercel, karena keduanya butuh akun pemiliknya.
+Milestone 1 sampai 5 sudah dibuat dan diuji. Database dan real-time Supabase
+juga sudah diuji dari laptop. Yang belum pernah dijalankan adalah deployment ke Vercel.
 
 ## Isi aplikasi
 
