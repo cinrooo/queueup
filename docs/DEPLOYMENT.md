@@ -82,18 +82,35 @@ dibuat saat halamannya dibuka, tetapi sesi yang terlupakan tidak ditutup otomati
 
 ## Cadangan dan pemulihan
 
-Sudah dicoba di PostgreSQL 16 dan 17 lokal, belum di Supabase. Versi `pg_dump` tidak boleh lebih
+Sudah dicoba di PostgreSQL 16 dan 17 lokal, dan dari Supabase ke PostgreSQL 17 lokal. Memulihkan ke
+project Supabase baru belum dicoba. Versi `pg_dump` tidak boleh lebih
 lama dari versi servernya. Simpan berkasnya di tempat aman, karena isinya data pasien dan sidik
 kata sandi.
 
-1. `pg_dump -Fc --no-owner --no-acl -f cadangan.dump "ALAMAT_ASAL"`
-2. Buat database baru yang kosong, lalu
-   `pg_restore --no-owner --exit-on-error -d "ALAMAT_BARU" cadangan.dump`
+1. `pg_dump -Fc --no-owner --no-acl -n public -f cadangan.dump "ALAMAT_ASAL"`
+   Tanpa `-n public`, cadangan Supabase memuat ekstensi khusus Supabase dan gagal dipulihkan di
+   tempat lain. Pakai alamat Session pooler (port 5432).
+2. Buat database baru yang kosong, lalu jalankan di dalamnya `CREATE EXTENSION btree_gist;`
+   Setelah itu `pg_restore --no-owner --exit-on-error -n public -d "ALAMAT_BARU" cadangan.dump`
 3. `ALTER DATABASE nama_database SET timezone = 'UTC';` Pengaturan ini tidak ikut di cadangan, dan
    tanpa itu semua jam bergeser.
 4. Arahkan `DATABASE_URL` ke database baru, lalu `npm run db:check`.
 
 Jangan menguji pemulihan di atas database yang sedang dipakai.
+
+Izin real-time (`queueup_dengar_klinik_sendiri`) berada di luar schema public, jadi tidak ikut di
+cadangan. Di project Supabase baru, buat ulang dari migrasi `sinyal_realtime`.
+
+## Database production
+
+Production memakai project Supabase sendiri. Rahasianya disimpan di `.env.produksi`, bukan `.env`,
+supaya laptop dan preview tidak ikut mengarah ke production. Git mengabaikan berkas itu, dan Next.js
+tidak membacanya. Di PowerShell, dalam satu jendela terminal:
+
+1. `$env:DOTENV_CONFIG_PATH = '.env.produksi'`
+2. `npm run supabase:setup -- <project-ref production>`
+3. `npm run supabase:realtime`
+4. Tutup jendela itu, supaya perintah berikutnya kembali memakai `.env`.
 
 ## Sebelum production
 
